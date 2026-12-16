@@ -70,7 +70,7 @@
 <script>
 /* ===== SETTINGS — CHANGE THESE ===== */
 const CONFIG = {
-  EMAIL: "admin@oneagencynexus.com.au",         // where registrations are sent
+  ACCESS_KEY: "f23656c1-08b0-4c17-ad31-3f3aa33dac5c",  // Web3Forms key (заявки приходят на admin@oneagencynexus.com.au)
   ADDRESS: "5 Poplar Place, Kallangur QLD 4503"
 };
 /* =================================== */
@@ -88,20 +88,31 @@ $("form").addEventListener("submit", async e => {
     err.style.display = "block"; return;
   }
 
-  const fd = new FormData($("form"));
-  fd.append("_subject", "Open home visitor: " + name + " — " + CONFIG.ADDRESS);
-  fd.append("_template", "table");
-  fd.append("_captcha", "false");
-  fd.append("property", CONFIG.ADDRESS);
-  fd.append("time", new Date().toLocaleString("en-AU"));
+  // honeypot: боты заполняют скрытое поле — такие заявки молча игнорируем
+  if ($("form").elements["_honey"].value) { $("formBox").style.display = "none"; $("done").style.display = "block"; return; }
+
+  const payload = {
+    access_key: CONFIG.ACCESS_KEY,
+    subject: "Open home visitor: " + name + " — " + CONFIG.ADDRESS,
+    from_name: "One Agency Open Home",
+    name: name,
+    phone: phone,
+    email: email,
+    property: CONFIG.ADDRESS,
+    submitted_at: new Date().toLocaleString("en-AU", { timeZone: "Australia/Brisbane" })
+  };
 
   $("btn").disabled = true; $("btn").textContent = "Sending…";
   try {
-    const r = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(CONFIG.EMAIL), {
-      method: "POST", headers: { "Accept": "application/json" }, body: fd
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 20000);
+    const r = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal
     });
     const j = await r.json();
-    if (!r.ok || j.success === "false" || j.success === false) throw 0;
+    if (!r.ok || !j.success) throw 0;
     $("formBox").style.display = "none";
     $("done").style.display = "block";
   } catch (x) {
