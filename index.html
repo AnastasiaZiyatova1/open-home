@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Home Registration</title>
+<style>
+  :root { --ink:#111; --muted:#777; --line:#d9d9d9; --accent:#111; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#fff; color:var(--ink); font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+  .bar { background:#2f2f2f; padding:22px 20px; text-align:center; }
+  .brand { font-size:34px; line-height:1; letter-spacing:-.01em; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; }
+  .brand .one { color:#f47b20; font-weight:800; }
+  .brand .ag { color:#fff; font-weight:300; }
+  .wrap { max-width:460px; margin:0 auto; padding:36px 22px 60px; }
+  h1 { font-size:13px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; margin:0 0 6px; text-align:center; }
+  .addr { text-align:center; color:var(--muted); font-size:15px; margin:0 0 34px; }
+  label { display:block; font-size:11px; font-weight:600; letter-spacing:.15em; text-transform:uppercase; margin:22px 0 4px; }
+  input[type=text], input[type=tel], input[type=email] {
+    width:100%; border:0; border-bottom:1px solid var(--ink); border-radius:0; padding:10px 0; font-size:17px; background:transparent; font-family:inherit; -webkit-appearance:none;
+  }
+  input:focus { outline:none; border-bottom-width:2px; padding-bottom:9px; }
+  button { width:100%; margin-top:38px; padding:17px; background:#f47b20; color:#fff; border:0; font-size:13px; font-weight:600; letter-spacing:.2em; text-transform:uppercase; cursor:pointer; font-family:inherit; }
+  button:disabled { opacity:.5; }
+  .fine { font-size:11px; color:var(--muted); text-align:center; margin-top:18px; line-height:1.5; }
+  .hp { position:absolute; left:-9999px; }
+  .err { color:#b00020; font-size:14px; text-align:center; margin-top:14px; display:none; }
+  #done { display:none; text-align:center; padding-top:30px; }
+  #done h2 { font-size:13px; letter-spacing:.2em; text-transform:uppercase; }
+  #done p { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="bar">
+  <!-- Положите файл логотипа рядом с index.html под именем logo.svg (или logo.png). Пока его нет — показывается текст. -->
+  <img src="logo.svg" alt="One Agency" class="logo" style="max-height:38px;max-width:70%"
+       onerror="if(!this.dataset.t){this.dataset.t=1;this.src='logo.png';}else{this.style.display='none';document.getElementById('brandText').style.display='block';}">
+  <div class="brand" id="brandText" style="display:none"><span class="one">ONE</span><span class="ag">AGENCY</span></div>
+</div>
+
+<div class="wrap">
+  <div id="formBox">
+    <h1>Open Home Registration</h1>
+    <p class="addr" id="addr"></p>
+
+    <form id="form" novalidate>
+      <label for="name">Full name</label>
+      <input type="text" id="name" name="name" autocomplete="name" required>
+
+      <label for="phone">Phone</label>
+      <input type="tel" id="phone" name="phone" autocomplete="tel" required>
+
+      <label for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="email" required>
+
+      <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off">
+
+      <button id="btn" type="submit">Submit</button>
+      <div class="err" id="err"></div>
+      <p class="fine">By submitting you agree to be contacted about this property.</p>
+    </form>
+  </div>
+
+  <div id="done">
+    <h2>Thank you</h2>
+    <p>Your details have been received. We'll be in touch soon.</p>
+  </div>
+</div>
+
+<script>
+/* ===== SETTINGS — CHANGE THESE ===== */
+const CONFIG = {
+  EMAIL: "admin@oneagencynexus.com.au",         // where registrations are sent
+  ADDRESS: "5 Poplar Place, Kallangur QLD 4503"
+};
+/* =================================== */
+
+const $ = id => document.getElementById(id);
+$("addr").textContent = CONFIG.ADDRESS;
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("err"); err.style.display = "none";
+  const name = $("name").value.trim(), phone = $("phone").value.trim(), email = $("email").value.trim();
+
+  if (!name || !phone || !/^\S+@\S+\.\S+$/.test(email)) {
+    err.textContent = "Please enter your name, phone and a valid email.";
+    err.style.display = "block"; return;
+  }
+
+  const fd = new FormData($("form"));
+  fd.append("_subject", "Open home visitor: " + name + " — " + CONFIG.ADDRESS);
+  fd.append("_template", "table");
+  fd.append("_captcha", "false");
+  fd.append("property", CONFIG.ADDRESS);
+  fd.append("time", new Date().toLocaleString("en-AU"));
+
+  $("btn").disabled = true; $("btn").textContent = "Sending…";
+  try {
+    const r = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(CONFIG.EMAIL), {
+      method: "POST", headers: { "Accept": "application/json" }, body: fd
+    });
+    const j = await r.json();
+    if (!r.ok || j.success === "false" || j.success === false) throw 0;
+    $("formBox").style.display = "none";
+    $("done").style.display = "block";
+  } catch (x) {
+    err.textContent = "Could not send. Please check your connection and try again.";
+    err.style.display = "block";
+    $("btn").disabled = false; $("btn").textContent = "Submit";
+  }
+});
+</script>
+</body>
+</html>
